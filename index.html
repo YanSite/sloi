@@ -8,18 +8,19 @@
 <meta name="color-scheme" content="only light">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
-<meta property="og:url" content="https://yansite.github.io/sloi/">
+<meta property="og:url" content="https://sloi.pokaz.site/">
 <meta property="og:title" content="Слои — Концепт сайта кондитерской">
 <meta property="og:description" content="Концепт сайта кондитерской. Торт показан в разрезе, слой за слоем. Сделала команда «Есть что показать».">
-<meta property="og:image" content="https://yansite.github.io/sloi/og.jpg">
+<meta property="og:image" content="https://sloi.pokaz.site/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon-48.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#F8E6E0">
-<link rel="preload" as="image" href="assets/cake-hero.webp">
-<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="preload" as="image" href="assets/cake-hero.webp" fetchpriority="high">
+<link rel="stylesheet" href="fonts/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="fonts/fonts.css"></noscript>
 <style>
 body{margin:0;background:#F8E6E0}
 a{color:#4A2A35}a:hover{color:#8E4F63}
@@ -63,24 +64,353 @@ a{color:#4A2A35}a:hover{color:#8E4F63}
 .hdr .cta-sm{height:34px!important;padding:0 14px!important;margin-left:0!important}
 .hdr > div:last-child{gap:12px!important}
 }
-concept-card{--cc-font:'Geologica','Helvetica Neue',sans-serif;--cc-top:calc(clamp(20px,4vh,36px) + 34px);--cc-left:clamp(20px,5vw,72px)}
-@media (max-width: 760px){concept-card{--cc-top:60px;--cc-left:16px}}
-/* Низкий экран (телефон горизонтально): сцена по высоте окна, а не 560px с обрезкой снизу. */
-@media (max-height: 560px){.stage{height:100dvh!important;min-height:0!important}}
-@media (max-height: 560px) and (min-width: 761px){concept-card{--cc-top:auto;--cc-left:auto;--cc-bottom:8px;--cc-right:44px}}
+/* Метка в строке логотипа, выше подписей и фотографий. */
+concept-card{--cc-font:'Geologica','Helvetica Neue',sans-serif;--cc-top:calc(clamp(20px,4vh,36px) - 3px);--cc-left:calc(clamp(20px,5vw,72px) + 188px)}
+@media (min-width:761px) and (max-width:980px){.hdr-prog{width:60px!important}.hdr>div:last-child{gap:12px!important}}
+@media (max-width:760px){concept-card{--cc-top:8px;--cc-left:84px}}
+@media (max-width:359px){concept-card{--cc-info:none}}
+@media (max-height:540px) and (min-width:761px){
+  .hdr{padding-top:10px!important}
+  concept-card{--cc-top:7px}
+  .stage .scene-text{gap:14px!important}
+  .scene-text h1,.scene-text h2{font-size:clamp(28px,8vh,40px)!important}
+  .scene-text .cta{height:42px!important}
+}
+@media (max-height:560px){.stage{height:100dvh!important;min-height:0!important}}
 </style>
 <style>html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 img.shot,.fin-img{transition:filter .45s ease}
 img[data-src]{filter:opacity(0)!important}</style>
 </head>
 <body>
+<!-- boot:start -->
+<style>
+  #boot {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    outline: none;
+    text-align: center;
+    overscroll-behavior: contain;
+    touch-action: pinch-zoom;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 14px/1.4 var(--face);
+    z-index: 2147483647;
+  }
+  #boot[open] {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 24px;
+  }
+  #boot::backdrop {
+    background: transparent;
+  }
+  #boot .signature {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-size: clamp(42px, 8vmin, 76px);
+  }
+  #boot svg {
+    display: block;
+    width: min(34vw, 16vh, 138px);
+    height: auto;
+    overflow: visible;
+  }
+  #boot .note {
+    font: 400 14px/1.4 var(--face);
+    letter-spacing: 0.015em;
+  }
+  #boot .note span {
+    opacity: 0.82;
+  }
+  #boot button {
+    margin: 4px 6px 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: inherit;
+    font: inherit;
+    padding: 10px;
+  }
+  #boot button:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  #boot [hidden] {
+    display: none;
+  }
+  #boot.preview {
+    background: transparent;
+    pointer-events: none;
+    z-index: 10;
+    align-content: end;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  #boot.preview .signature {
+    display: none;
+  }
+  #boot.preview .note {
+    background: var(--paper);
+    padding: 8px 18px;
+    border-radius: 20px;
+  }
+  #boot.preview button {
+    pointer-events: auto;
+  }
+  #boot.preview ~ #cover:not(.done) {
+    pointer-events: auto;
+  }
+  #boot.preview ~ :is(x-dc, #dc-root) {
+    interactivity: inert;
+  }
+  #boot:not([open]) {
+    display: none;
+  }
+  #boot{--paper:#f8e6e0;--ink:#4a2a35;--face:Geologica,Arial,sans-serif;--track:#e4c4bf;--accent:#8e4f63}
+#boot progress{display:block;width:min(64vw,280px);height:3px;margin:16px auto 4px;appearance:none;border:0;background:var(--track);accent-color:var(--accent)}
+#boot progress::-webkit-progress-bar{background:var(--track)}
+#boot progress::-webkit-progress-value{background:var(--accent)}
+#boot progress::-moz-progress-bar{background:var(--accent)}
+#boot button{color:var(--accent);min-height:44px}
+#boot .signature{font-weight:200}
+#boot path{animation:slice 2.8s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes slice{0%,65%,100%{transform:translateY(0)}32%{transform:translateY(-13px)}}
+  @media (prefers-reduced-motion: reduce) {
+    #boot * {
+      animation: none !important;
+    }
+  }
+</style>
+<dialog id="boot" aria-labelledby="boot-title">
+  <div class="signature">
+    <svg aria-hidden="true" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><path style="--delay:770ms" fill="#925466" d="M9 88l59 -14q29 1 43 14v6L55 110 9 94Z"/><path style="--delay:660ms" fill="#fffaf4" d="M9 79l59 -14q29 1 43 14v6L55 101 9 85Z"/><path style="--delay:550ms" fill="#c0767d" d="M9 70l59 -14q29 1 43 14v6L55 92 9 76Z"/><path style="--delay:440ms" fill="#f0bfb4" d="M9 61l59 -14q29 1 43 14v6L55 83 9 67Z"/><path style="--delay:330ms" fill="#9d324f" d="M9 52l59 -14q29 1 43 14v6L55 74 9 58Z"/><path style="--delay:220ms" fill="#fffaf4" d="M9 43l59 -14q29 1 43 14v6L55 65 9 49Z"/><path style="--delay:110ms" fill="#a0a57b" d="M9 34l59 -14q29 1 43 14v6L55 56 9 40Z"/><path style="--delay:0ms" fill="#fffaf4" d="M9 25l59 -14q29 1 43 14v6L55 47 9 31Z"/></svg>
+    <div id="boot-title">Слои</div>
+  </div>
+  <div class="note">
+    <span role="status">Загрузка…</span>
+    <div hidden>
+      <button type="button">Обновить</button><button type="button" hidden>Продолжить</button>
+    </div>
+  </div>
+</dialog>
+<script>
+  window.firstFrame = (() => {
+    const screen = document.getElementById("boot");
+    const message = screen.querySelector("[role=status]");
+    const actions = message.nextElementSibling;
+    const [retry, skip] = actions.children;
+    if (screen.showModal) screen.showModal();
+    else screen.setAttribute("open", "");
+    screen.oncancel = (e) => e.preventDefault();
+    // Сцены слушают жесты даже на window. До первого кадра не даём им сменить главу.
+    const events = ["wheel", "touchstart", "touchmove", "touchend", "keydown"];
+    const guard = (e) => {
+      if (e.target.closest?.("concept-card")) return;
+      e.stopImmediatePropagation();
+      if (e.type === "wheel") e.preventDefault();
+    };
+    events.forEach((type) => addEventListener(type, guard, { capture: true, passive: false }));
+    retry.onclick = () => location.reload();
+    const slow = setTimeout(() => {
+      message.textContent = "Загрузка идёт дольше обычного";
+      actions.hidden = false;
+    }, 12000);
+    let closing = false;
+    function failed() {
+      if (closing) return;
+      clearTimeout(slow);
+      message.textContent = "Не удалось загрузить страницу целиком";
+      actions.hidden = false;
+    }
+    function ready() {
+      if (closing) return;
+      closing = true;
+      clearTimeout(slow);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const close = () => {
+            events.forEach((type) => removeEventListener(type, guard, true));
+            screen.close?.();
+            screen.remove();
+            document.querySelector("[data-keys], #scroller")?.focus({ preventScroll: true });
+          };
+          if (!screen.animate || matchMedia("(prefers-reduced-motion: reduce)").matches)
+            return close();
+          screen.animate([{ opacity: 1 }, { opacity: 0 }], 280).onfinish = close;
+        }),
+      );
+    }
+    async function decode(img) {
+      if (!img.complete)
+        await new Promise((resolve) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      if (img.naturalWidth) await img.decode?.().catch(() => {});
+      else img.style.visibility = "hidden";
+    }
+    // Обложка доступна до запуска 3D. Снимаем модальность, оставляя защиту от перелистывания.
+    async function preview(img) {
+      await decode(img);
+      if (closing || !img.naturalWidth) return;
+      screen.classList.add("preview");
+      if (screen.close) {
+        screen.close();
+        screen.show();
+      }
+      img.closest("#cover").removeAttribute("aria-hidden");
+      if (actions.hidden) message.textContent = "Загружаем анимацию…";
+    }
+    // «Продолжить» запускает тот же сценарий, даже если сеть зависла во время decode().
+    async function image(img, prepare) {
+      if (closing) return;
+      skip.hidden = false;
+      const requested = new Promise((resolve) => {
+        skip.onclick = () => resolve(true);
+      });
+      const manual = await Promise.race([decode(img), requested]);
+      if (closing || (!img.isConnected && img.parentNode)) return;
+      if (!manual && !img.naturalWidth) {
+        failed();
+        await requested;
+      }
+      if (prepare) {
+        clearTimeout(slow);
+        await Promise.race([prepare({ message, actions, retry, skip }), requested]);
+      }
+      ready();
+    }
+    return { image, preview, ready, failed };
+  })();
+</script>
+<script>
+// preload="auto" не гарантирует, что браузер скачает файл целиком.
+// Один локальный URL на ролик остаётся доступен и при возврате к сцене.
+window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
+  function compact() {
+    const net = navigator.connection;
+    if (mobile || net?.saveData || /2g|3g/.test(net?.effectiveType) || net?.downlink < 5)
+      return true;
+    const photo = performance.getEntriesByName(hero.currentSrc)[0];
+    const mbps = (photo?.transferSize * 8) / (photo?.responseEnd - photo?.responseStart) / 1000;
+    return mbps > 0 && mbps < 16;
+  }
+
+  function download(src, report) {
+    return new Promise((resolve, reject) => {
+      const req = new XMLHttpRequest();
+      req.open("GET", src);
+      req.responseType = "blob";
+      // Ограничиваем только простой. Пока идут байты, ждём даже на 2G.
+      let timer;
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => req.abort(), 20000);
+      };
+      req.onprogress = (e) => {
+        arm();
+        if (e.lengthComputable) report(e.loaded / e.total);
+      };
+      req.onloadend = () => {
+        clearTimeout(timer);
+        const blob = req.response;
+        if (req.status === 200 && blob?.size && !blob.type.startsWith("text/")) resolve(blob);
+        else reject(new Error("Не удалось загрузить " + src));
+      };
+      arm();
+      req.send();
+    });
+  }
+
+  function attach(video, file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file.slice(0, file.size, "video/mp4"));
+      const done = () => {
+        clearTimeout(timer);
+        video.removeEventListener("loadeddata", done);
+        video.removeEventListener("error", done);
+        if (!video.error) return resolve(video);
+        URL.revokeObjectURL(url);
+        video.removeAttribute("src");
+        video.load();
+        reject(new Error("Видео не читается"));
+      };
+      // Некоторые мобильные браузеры откладывают декодирование до жеста.
+      const timer = setTimeout(done, 2500);
+      video.addEventListener("loadeddata", done);
+      video.addEventListener("error", done);
+      video.preload = "auto";
+      video.src = url;
+      video.load();
+    });
+  }
+
+  async function prepare(video, small, report) {
+    const { clip, compact } = video.dataset;
+    for (const src of [small ? compact : clip, compact]) {
+      try {
+        const file = await download(src, report);
+        return await attach(video, file);
+      } catch {
+        report(0);
+      }
+    }
+    return null;
+  }
+
+  return window.firstFrame.image(hero, ({ message, actions, retry, skip }) => {
+    warm();
+    if (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !videos[0]?.canPlayType("video/mp4")
+    )
+      return;
+    const small = compact();
+    const progress = document.createElement("progress");
+    progress.setAttribute("aria-label", "Загрузка видео");
+    progress.max = videos.length;
+    progress.value = 0;
+    message.textContent = "Загружаем видео";
+    message.after(progress);
+    actions.hidden = false;
+    retry.hidden = true;
+    skip.textContent = "Открыть сейчас";
+    const values = videos.map(() => 0);
+    return Promise.all(
+      videos.map((video, i) => {
+        const update = (fraction) => {
+          values[i] = fraction;
+          progress.value = values.reduce((a, b) => a + b, 0);
+        };
+        // При раннем входе сцена дождётся этого же запроса.
+        video.loaded = prepare(video, small, update);
+        return video.loaded.then(() => update(1));
+      }),
+    );
+  });
+};
+</script>
+<!-- boot:end -->
 <div class="stage" data-ref="rootRef" tabIndex="0" data-keys="1" aria-label="Слои — сайт кондитерской, листайте колесом, свайпом или стрелками" style="position: relative; height: 100vh; min-height: 560px; overflow: hidden; outline: none; touch-action: none; background: #F8E6E0; color: #4A2A35; font-family: 'Geologica', 'Helvetica Neue', sans-serif">
 
-<img class="shot hero-img" src="assets/cake-hero.webp" alt="Белый торт с вырезом на розовой подставке" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform-origin: 74% 42%; opacity: {{sh.h.op}}; transform: scale({{sh.h.sc}}); visibility: {{sh.h.vis}}">
+<img class="shot hero-img" fetchpriority="high" src="assets/cake-hero.webp" alt="Белый торт с вырезом на розовой подставке" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform-origin: 74% 42%; opacity: {{sh.h.op}}; transform: scale({{sh.h.sc}}); visibility: {{sh.h.vis}}">
 <img class="shot" data-src="assets/m-layers.webp" alt="Срез крупно: фисташковый бисквит, малиновый крем, ваниль, лимонный курд" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: {{sh.ml.op}}; transform: scale({{sh.ml.sc}}); visibility: {{sh.ml.vis}}">
 
-<video class="shot" data-ref="vidR" poster="assets/v-raspberry-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Малина крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 45%; opacity: {{sh.vr.op}}; transform: scale({{sh.vr.sc}}); clip-path: inset({{sh.vr.ct}}% 0 {{sh.vr.cb}}% 0); visibility: {{sh.vr.vis}}"><source src="assets/v-raspberry-m.mp4" type="video/mp4" media="(max-width: 760px)"><source src="assets/v-raspberry-2k.mp4" type="video/mp4"></video>
-<video class="shot" data-ref="vidV" poster="assets/v-vanilla-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Ванильный крем крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 50%; opacity: {{sh.vv.op}}; transform: scale({{sh.vv.sc}}); clip-path: inset({{sh.vv.ct}}% 0 {{sh.vv.cb}}% 0); visibility: {{sh.vv.vis}}"><source src="assets/v-vanilla-m.mp4" type="video/mp4" media="(max-width: 760px)"><source src="assets/v-vanilla.mp4" type="video/mp4"></video>
+<video class="shot" data-ref="vidR" poster="assets/v-raspberry-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Малина крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 45%; opacity: {{sh.vr.op}}; transform: scale({{sh.vr.sc}}); clip-path: inset({{sh.vr.ct}}% 0 {{sh.vr.cb}}% 0); visibility: {{sh.vr.vis}}" data-clip="assets/v-raspberry-2k.mp4" data-compact="assets/v-raspberry-m.mp4"></video>
+<video class="shot" data-ref="vidV" poster="assets/v-vanilla-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Ванильный крем крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 50%; opacity: {{sh.vv.op}}; transform: scale({{sh.vv.sc}}); clip-path: inset({{sh.vv.ct}}% 0 {{sh.vv.cb}}% 0); visibility: {{sh.vv.vis}}" data-clip="assets/v-vanilla.mp4" data-compact="assets/v-vanilla-m.mp4"></video>
 
 <img class="shot layers-img" data-src="assets/s1-layers.webp" alt="Восемь слоёв торта парят друг над другом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; opacity: {{sh.s1.op}}; transform: scale({{sh.s1.sc}}); visibility: {{sh.s1.vis}}">
 <img class="shot" data-src="assets/s2-fillings.webp" alt="Тот же торт с другими начинками: шоколад, манго, маракуйя" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; opacity: {{sh.s2.op}}; transform: scale({{sh.s2.sc}}); visibility: {{sh.s2.vis}}">
@@ -91,7 +421,7 @@ img[data-src]{filter:opacity(0)!important}</style>
 <img class="shot" data-src="assets/m-choc-pour.webp" alt="Молочный шоколад льётся густой волной" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: {{sh.mch.op}}; transform: scale({{sh.mch.sc}}); visibility: {{sh.mch.vis}}">
 <img class="shot" data-src="assets/s5-choc-drip.webp" alt="Шоколадный торт, глазурь стекает по краям" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; opacity: {{sh.s5.op}}; transform: scale({{sh.s5.sc}}); visibility: {{sh.s5.vis}}">
 
-<video class="shot" data-ref="vidC" poster="assets/v-chocolate-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Шоколадная глазурь крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 40%; opacity: {{sh.vidc.op}}; transform: scale({{sh.vidc.sc}}); clip-path: inset({{sh.vidc.ct}}% 0 {{sh.vidc.cb}}% 0); visibility: {{sh.vidc.vis}}"><source src="assets/v-chocolate-m.mp4" type="video/mp4" media="(max-width: 760px)"><source src="assets/v-chocolate-2k.mp4" type="video/mp4"></video>
+<video class="shot" data-ref="vidC" poster="assets/v-chocolate-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Шоколадная глазурь крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 40%; opacity: {{sh.vidc.op}}; transform: scale({{sh.vidc.sc}}); clip-path: inset({{sh.vidc.ct}}% 0 {{sh.vidc.cb}}% 0); visibility: {{sh.vidc.vis}}" data-clip="assets/v-chocolate-2k.mp4" data-compact="assets/v-chocolate-m.mp4"></video>
 
 <img class="shot" data-src="assets/s6-choc-cut.webp" alt="Шоколадный торт с вырезом: бисквит, ганаш, пралине, хрустящий слой" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform-origin: 62% 50%; opacity: {{sh.s6.op}}; transform: scale({{sh.s6.sc}}); visibility: {{sh.s6.vis}}">
 <img class="shot" data-src="assets/m-knife.webp" alt="Нож проходит сквозь шоколадный торт с фундуком" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; opacity: {{sh.mk.op}}; transform: scale({{sh.mk.sc}}); visibility: {{sh.mk.vis}}">
@@ -503,6 +833,7 @@ class Component extends DCLogic {
     const win = { vr: [1.2, 3], vv: [2.2, 4], vidc: [10.2, 12] };
     for (const k in this._vid) {
       const el = this._vid[k];
+      if (!el.hasAttribute('src')) continue;
       const w = win[k];
       const on = w && p > w[0] && p < w[1];
       try {
@@ -627,7 +958,7 @@ class Component extends DCLogic {
   const root = document.querySelector('[data-keys]');
   root.addEventListener('keydown', e => vals.onKey && vals.onKey(e));
   (function(){
-    // Медиа грузится по мере листания: кадры не дальше двух от текущего, ближайший первым;
+    // Фото грузится по мере листания: кадры не дальше двух от текущего, ближайший первым;
     // картинка показывается только полностью декодированной.
     const items = [];
     Array.from(root.querySelectorAll('.shot')).forEach((el, i) => {
@@ -635,12 +966,6 @@ class Component extends DCLogic {
       el.querySelectorAll('img[data-src]').forEach(c => items.push({ el: c, i }));
     });
     const AHEAD = 2;
-    const shots = Array.from(root.querySelectorAll('.shot'));
-    const videos = (c) => root.querySelectorAll('video').forEach(v => {
-      if (v.dataset.on || v.readyState > 0 || !v.paused || Math.abs(shots.indexOf(v) - c) > 1) return;
-      v.dataset.on = '1';
-      v.preload = 'auto';
-    });
     const load = (el) => new Promise(res => {
       let done = false;
       const fin = () => { if (!done) { done = true; res(); } };
@@ -664,12 +989,13 @@ class Component extends DCLogic {
     const pump = () => {
       while (active < 3) {
         const it = pick();
-        if (!it) { videos(Math.round(comp._to || 0)); return; }
+        if (!it) return;
         active++;
         load(it.el).then(() => { active--; pump(); });
       }
     };
-    pump();
+    firstFrame.withVideos(root.querySelector('.hero-img'), [...root.querySelectorAll('video')],
+      pump, matchMedia('(max-width: 760px)').matches);
     window.addEventListener('concept:final', pump);
   })();
   document.querySelectorAll('[data-dot]').forEach(btn => btn.addEventListener('click', () => { const i = +btn.getAttribute('data-dot'); vals.dots[i] && comp._go(i); }));
@@ -691,10 +1017,15 @@ class Component extends DCLogic {
   };
   fit();
   window.addEventListener('resize', fit);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  if (document.fonts) document.fonts.addEventListener('loadingdone', fit);
 })();
 
 </script>
-<script src="concept-card.js?v=d0dbf4ab" defer data-category="кондитерская" data-tone="light" data-position="tl" data-order='a[href="#order"]'></script>
+<noscript><aside style="position:fixed;inset:auto 0 0;z-index:2147483647;max-height:90vh;overflow:auto;background:white;color:black;padding:18px;font:15px/1.5 system-ui">Демонстрационный сайт. Заказы и оплата недоступны.<br><strong>Владелец сайта — ООО «Интеллектуальные системы»</strong>
+<p>601657, Владимирская область, Александровский муниципальный округ, тер. СНТ Коттеджный поселок Наумово, д. 109</p>
+<p>Для обращений и заявлений правообладателей<br><a href="mailto:delta.msk@list.ru">delta.msk@list.ru</a></p><nav><a href="./pokaz-privacy.html#policy" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a><br>
+<a href="./pokaz-privacy.html#cookies" target="_blank" rel="noopener noreferrer">Cookie</a><br>
+<a href="./pokaz-privacy.html#legal" target="_blank" rel="noopener noreferrer">Сведения об организации</a><br></nav></aside></noscript>
+<script src="concept-card.js?v=47b2d3ba" defer data-category="кондитерская" data-tone="light" data-position="tl" data-order='a[href="#order"]'></script>
 </body>
 </html>
