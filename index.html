@@ -299,7 +299,7 @@ img[data-src]{filter:opacity(0)!important}</style>
 <script>
 // preload="auto" не гарантирует, что браузер скачает файл целиком.
 // Один локальный URL на ролик остаётся доступен и при возврате к сцене.
-window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
+window.firstFrame.withVideos = (hero, videos, warm, { mobile = false, firstOnly = false } = {}) => {
   function compact() {
     const net = navigator.connection;
     if (mobile || net?.saveData || /2g|3g/.test(net?.effectiveType) || net?.downlink < 5)
@@ -381,25 +381,27 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
     const small = compact();
     const progress = document.createElement("progress");
     progress.setAttribute("aria-label", "Загрузка видео");
-    progress.max = videos.length;
+    progress.max = firstOnly ? 1 : videos.length;
     progress.value = 0;
-    message.textContent = "Загружаем видео";
+    message.textContent = firstOnly ? "Загружаем первое видео" : "Загружаем видео";
     message.after(progress);
     actions.hidden = false;
     retry.hidden = true;
     skip.textContent = "Открыть сейчас";
-    const values = videos.map(() => 0);
-    return Promise.all(
-      videos.map((video, i) => {
-        const update = (fraction) => {
-          values[i] = fraction;
-          progress.value = values.reduce((a, b) => a + b, 0);
-        };
-        // При раннем входе сцена дождётся этого же запроса.
-        video.loaded = prepare(video, small, update);
-        return video.loaded.then(() => update(1));
-      }),
-    );
+    const values = Array(progress.max).fill(0);
+    const jobs = [];
+    for (const [i, video] of videos.entries()) {
+      const update = (fraction) => {
+        if (i >= values.length) return;
+        values[i] = fraction;
+        progress.value = values.reduce((a, b) => a + b, 0);
+      };
+      // У автосалона следующие проезды ждут своей очереди, даже при раннем входе.
+      const load = () => prepare(video, small, update);
+      video.loaded = firstOnly && i ? jobs[i - 1].then(load) : load();
+      jobs.push(video.loaded.then(() => update(1)));
+    }
+    return firstOnly ? jobs[0] : Promise.all(jobs);
   });
 };
 </script>
@@ -409,7 +411,7 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <img class="shot hero-img" fetchpriority="high" src="assets/cake-hero.webp" alt="Белый торт с вырезом на розовой подставке" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform-origin: 74% 42%; opacity: {{sh.h.op}}; transform: scale({{sh.h.sc}}); visibility: {{sh.h.vis}}">
 <img class="shot" data-src="assets/m-layers.webp" alt="Срез крупно: фисташковый бисквит, малиновый крем, ваниль, лимонный курд" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: {{sh.ml.op}}; transform: scale({{sh.ml.sc}}); visibility: {{sh.ml.vis}}">
 
-<video class="shot" data-ref="vidR" poster="assets/v-raspberry-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Малина крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 45%; opacity: {{sh.vr.op}}; transform: scale({{sh.vr.sc}}); clip-path: inset({{sh.vr.ct}}% 0 {{sh.vr.cb}}% 0); visibility: {{sh.vr.vis}}" data-clip="assets/v-raspberry-2k.mp4" data-compact="assets/v-raspberry-m.mp4"></video>
+<video class="shot" data-ref="vidChocolate" poster="assets/v-chocolate-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Молочный шоколад крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 45%; opacity: {{sh.chocolate.op}}; transform: scale({{sh.chocolate.sc}}); clip-path: inset({{sh.chocolate.ct}}% 0 {{sh.chocolate.cb}}% 0); visibility: {{sh.chocolate.vis}}" data-clip="assets/v-chocolate-2k.mp4" data-compact="assets/v-chocolate-m.mp4"></video>
 <video class="shot" data-ref="vidV" poster="assets/v-vanilla-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Ванильный крем крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 50%; opacity: {{sh.vv.op}}; transform: scale({{sh.vv.sc}}); clip-path: inset({{sh.vv.ct}}% 0 {{sh.vv.cb}}% 0); visibility: {{sh.vv.vis}}" data-clip="assets/v-vanilla.mp4" data-compact="assets/v-vanilla-m.mp4"></video>
 
 <img class="shot layers-img" data-src="assets/s1-layers.webp" alt="Восемь слоёв торта парят друг над другом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; opacity: {{sh.s1.op}}; transform: scale({{sh.s1.sc}}); visibility: {{sh.s1.vis}}">
@@ -420,8 +422,6 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <span class="shot-edge" aria-hidden="true" data-b-style="position: absolute; top: 0; bottom: 0; left: {{sh.s4.edge}}%; width: 2px; margin-left: -1px; background: #FFFDF9; box-shadow: 0 0 18px 4px rgba(255, 250, 244, 0.85); opacity: {{sh.s4.edgeOp}}"></span>
 <img class="shot" data-src="assets/m-choc-pour.webp" alt="Молочный шоколад льётся густой волной" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: {{sh.mch.op}}; transform: scale({{sh.mch.sc}}); visibility: {{sh.mch.vis}}">
 <img class="shot" data-src="assets/s5-choc-drip.webp" alt="Шоколадный торт, глазурь стекает по краям" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; opacity: {{sh.s5.op}}; transform: scale({{sh.s5.sc}}); visibility: {{sh.s5.vis}}">
-
-<video class="shot" data-ref="vidC" poster="assets/v-chocolate-poster.webp" preload="none" muted="muted" loop="loop" playsinline="playsinline" aria-label="Шоколадная глазурь крупным планом" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 40%; opacity: {{sh.vidc.op}}; transform: scale({{sh.vidc.sc}}); clip-path: inset({{sh.vidc.ct}}% 0 {{sh.vidc.cb}}% 0); visibility: {{sh.vidc.vis}}" data-clip="assets/v-chocolate-2k.mp4" data-compact="assets/v-chocolate-m.mp4"></video>
 
 <img class="shot" data-src="assets/s6-choc-cut.webp" alt="Шоколадный торт с вырезом: бисквит, ганаш, пралине, хрустящий слой" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform-origin: 62% 50%; opacity: {{sh.s6.op}}; transform: scale({{sh.s6.sc}}); visibility: {{sh.s6.vis}}">
 <img class="shot" data-src="assets/m-knife.webp" alt="Нож проходит сквозь шоколадный торт с фундуком" data-b-style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; opacity: {{sh.mk.op}}; transform: scale({{sh.mk.sc}}); visibility: {{sh.mk.vis}}">
@@ -455,10 +455,10 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5E3F4A">Мы знаем, откуда берутся наши ингредиенты. Берём только сливки 33 %, масло 82,5 % и свежие яйца, без маргарина и растительных сливок.</p>
 </div>
 
-<div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(32px, 10vh, 96px); max-width: 640px; opacity: {{tx.vr.op}}; transform: translateY({{tx.vr.y}}px); visibility: {{tx.vr.vis}}; display: flex; flex-direction: column; gap: 16px; color: #FBF3EE">
-<span style="font-size: 13px; opacity: 0.85">Малина, второй и седьмой слои</span>
-<h2 style="margin: 0; font-weight: 200; font-size: clamp(56px, 9vw, 150px); line-height: 0.9; letter-spacing: -0.05em">Малина.</h2>
-<p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.5">Малиновый конфитюр из целых ягод.</p>
+<div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(32px, 10vh, 96px); max-width: 640px; opacity: {{tx.chocolate.op}}; transform: translateY({{tx.chocolate.y}}px); visibility: {{tx.chocolate.vis}}; display: flex; flex-direction: column; gap: 16px; color: #FBF3EE">
+<span style="font-size: 13px; opacity: 0.85">Для начинки</span>
+<h2 style="margin: 0; font-weight: 200; font-size: clamp(56px, 9vw, 150px); line-height: 0.9; letter-spacing: -0.05em">Шоколад.</h2>
+<p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.5">Заливаем молочный шоколад горячими сливками и размешиваем до гладкости. Когда ганаш остынет, прослаиваем им коржи.</p>
 </div>
 
 <div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(32px, 10vh, 96px); max-width: 640px; opacity: {{tx.vv.op}}; transform: translateY({{tx.vv.y}}px); visibility: {{tx.vv.vis}}; display: flex; flex-direction: column; gap: 16px; color: #4A2A35">
@@ -500,11 +500,6 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); top: 0; bottom: 0; justify-content: center; pointer-events: none; max-width: 520px; opacity: {{tx.s5.op}}; transform: translateY({{tx.s5.y}}px); visibility: {{tx.s5.vis}}; display: flex; flex-direction: column; gap: 22px; color: #3A2219">
 <h2 style="margin: 0; font-weight: 200; font-size: clamp(38px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.035em">Молочный <br>шоколад.</h2>
 <p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.5; color: #5A3A2A">Бельгийский молочный шоколад, какао 33 %. Глазурь варим и наносим вручную.</p>
-</div>
-
-<div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(32px, 10vh, 96px); max-width: 640px; opacity: {{tx.vidc.op}}; transform: translateY({{tx.vidc.y}}px); visibility: {{tx.vidc.vis}}; display: flex; flex-direction: column; gap: 18px; color: #FBF3EE">
-<span style="font-size: 13px; opacity: 0.85">Глазурь</span>
-<h2 style="margin: 0; font-weight: 200; font-size: clamp(48px, 7vw, 120px); line-height: 0.92; letter-spacing: -0.05em">Глазурь <br>с блеском.</h2> <p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.5; color: #EBDCD2">Варим её сами и наносим ровным слоем.</p>
 </div>
 
 <div class="scene-text" data-b-style="position: absolute; left: clamp(20px, 5vw, 72px); top: 0; bottom: 0; justify-content: center; pointer-events: none; max-width: 520px; opacity: {{tx.s6.op}}; transform: translateY({{tx.s6.y}}px); visibility: {{tx.s6.vis}}; display: flex; flex-direction: column; gap: 22px; color: #3A2219">
@@ -575,7 +570,7 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <span data-b-style="display: block; width: {{dots.1.w}}px; height: {{dots.1.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.1.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="2" aria-label="Малина" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="2" aria-label="Шоколад" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.2.w}}px; height: {{dots.2.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.2.op}}; transition: all .4s ease"></span>
 </button>
 
@@ -603,7 +598,7 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <span data-b-style="display: block; width: {{dots.8.w}}px; height: {{dots.8.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.8.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="9" aria-label="Шоколад" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="9" aria-label="Шоколадная глазурь" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.9.w}}px; height: {{dots.9.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.9.op}}; transition: all .4s ease"></span>
 </button>
 
@@ -611,36 +606,32 @@ window.firstFrame.withVideos = (hero, videos, warm, mobile = false) => {
 <span data-b-style="display: block; width: {{dots.10.w}}px; height: {{dots.10.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.10.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="11" aria-label="Глянец" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="11" aria-label="Шоколадный срез" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.11.w}}px; height: {{dots.11.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.11.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="12" aria-label="Шоколадный срез" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="12" aria-label="Текстуры" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.12.w}}px; height: {{dots.12.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.12.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="13" aria-label="Текстуры" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="13" aria-label="Детали" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.13.w}}px; height: {{dots.13.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.13.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="14" aria-label="Детали" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="14" aria-label="Пирожные" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.14.w}}px; height: {{dots.14.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.14.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="15" aria-label="Пирожные" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="15" aria-label="Фисташковый тарт" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.15.w}}px; height: {{dots.15.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.15.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="16" aria-label="Фисташковый тарт" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="16" aria-label="Малиновый купол" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.16.w}}px; height: {{dots.16.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.16.op}}; transition: all .4s ease"></span>
 </button>
 
-<button type="button" data-dot="17" aria-label="Малиновый купол" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<button type="button" data-dot="17" aria-label="Заказать" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
 <span data-b-style="display: block; width: {{dots.17.w}}px; height: {{dots.17.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.17.op}}; transition: all .4s ease"></span>
-</button>
-
-<button type="button" data-dot="18" aria-label="Заказать" style="width: 24px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
-<span data-b-style="display: block; width: {{dots.18.w}}px; height: {{dots.18.w}}px; border-radius: 50%; background: {{ink}}; opacity: {{dots.18.op}}; transition: all .4s ease"></span>
 </button>
 
 </nav>
@@ -666,7 +657,7 @@ class Component extends DCLogic {
     this._shots = [
       ['h', 0, 0, [[0, 1], [1, 2.4]]],
       ['ml', 1, 0.6, [[0.4, 1.3], [1, 1.04], [2, 1.0]]],
-      ['vr', 2, 0.8, [[1.2, 1.25], [2, 1.0], [3, 1.06]], [17, 60]],
+      ['chocolate', 2, 0.8, [[1.2, 1.25], [2, 1.0], [3, 1.06]], [17, 60]],
       ['vv', 3, 0.8, [[2.2, 1.25], [3, 1.0], [4, 1.06]], [64, 16]],
       ['s1', 4, 0.6, [[3.4, 1.08], [4, 1.0]]],
       ['s2', 5, 0.75, null],
@@ -675,16 +666,15 @@ class Component extends DCLogic {
       ['s4', 8, 0.85, null, null, ['wipe']],
       ['mch', 9, 0.6, [[8.4, 1.3], [9, 1.0]]],
       ['s5', 10, 0.6, [[9.4, 1.08], [10, 1.0]]],
-      ['vidc', 11, 0.8, [[10.2, 1.3], [11, 1.0], [12, 1.06]], [22, 58]],
-      ['s6', 12, 0.6, [[11.4, 1.06], [12, 1.0], [13, 1.9]]],
-      ['mk', 13, 0.6, [[12.4, 1.2], [13, 1.0]]],
-      ['mg', 14, 0.6, [[13.4, 1.15], [14, 1.0], [15, 1.08]]],
-      ['s7', 15, 0.7, [[14.3, 1.9], [15, 1.0], [16, 2.4]]],
-      ['mp', 16, 0.55, [[15.45, 1.18], [16, 1.0]]],
-      ['s8', 17, 0.6, [[16.4, 1.1], [17, 1.0]]],
-      ['fin', 18, 0.6, null]
+      ['s6', 11, 0.6, [[10.4, 1.06], [11, 1.0], [12, 1.9]]],
+      ['mk', 12, 0.6, [[11.4, 1.2], [12, 1.0]]],
+      ['mg', 13, 0.6, [[12.4, 1.15], [13, 1.0], [14, 1.08]]],
+      ['s7', 14, 0.7, [[13.3, 1.9], [14, 1.0], [15, 2.4]]],
+      ['mp', 15, 0.55, [[14.45, 1.18], [15, 1.0]]],
+      ['s8', 16, 0.6, [[15.4, 1.1], [16, 1.0]]],
+      ['fin', 17, 0.6, null]
     ];
-    this._labels = ['Первый экран', 'Слои крупно', 'Малина', 'Ваниль', 'Восемь слоёв', 'Любая начинка', 'Белый холст', 'Цветы', 'Золото', 'Шоколад', 'Глазурь', 'Глянец', 'Шоколадный срез', 'Текстуры', 'Детали', 'Пирожные', 'Фисташковый тарт', 'Малиновый купол', 'Заказать'];
+    this._labels = ['Первый экран', 'Слои крупно', 'Шоколад', 'Ваниль', 'Восемь слоёв', 'Любая начинка', 'Белый холст', 'Цветы', 'Золото', 'Шоколадная глазурь', 'Глазурь', 'Шоколадный срез', 'Текстуры', 'Детали', 'Пирожные', 'Фисташковый тарт', 'Малиновый купол', 'Заказать'];
     this._max = this._shots.length - 1;
     this._evs = [
       ['wheel', (e) => this._wheelH(e), { passive: false }],
@@ -752,9 +742,8 @@ class Component extends DCLogic {
     this._pEnd = () => { if (this._sw && this._sw.p) this._sw = null; };
     this._vid = {};
     const mkV = (k) => (el) => { if (el) { el.muted = true; this._vid[k] = el; } };
-    this._vidR = mkV('vr');
+    this._vidChocolate = mkV('chocolate');
     this._vidV = mkV('vv');
-    this._vidC = mkV('vidc');
     this._lastWheel = 0;
     this._used = false;
     let reduce = false;
@@ -830,7 +819,7 @@ class Component extends DCLogic {
 
   _syncVideo() {
     const p = this._p;
-    const win = { vr: [1.2, 3], vv: [2.2, 4], vidc: [10.2, 12] };
+    const win = { chocolate: [1.2, 3], vv: [2.2, 4] };
     for (const k in this._vid) {
       const el = this._vid[k];
       if (!el.hasAttribute('src')) continue;
@@ -905,29 +894,28 @@ class Component extends DCLogic {
     const chapOp = p < 0.6 ? 0 : 1;
     if (p >= 5.6) chapter = 'Украшение';
     if (p >= 8.6) chapter = 'Шоколад';
-    if (p >= 13.6) chapter = 'Пирожные';
-    const choc = p >= 8.6 && p < 13.6;
+    if (p >= 12.6) chapter = 'Пирожные';
+    const choc = p >= 8.6 && p < 12.6;
     const cur = Math.round(p);
     const dots = this._dots.map((d, i) => ({ label: d.label, go: d.go, w: i === cur ? 8 : 5, op: i === cur ? 1 : 0.35 }));
     return {
       rootRef: this._setRoot,
-      vidR: this._vidR,
+      vidChocolate: this._vidChocolate,
       vidV: this._vidV,
-      vidC: this._vidC,
       chapOp: chapOp,
-      s7org: mob ? (p < 15 ? '73% 51%' : '73% 21%') : (p < 15 ? '22% 70%' : '49% 26%'),
+      s7org: mob ? (p < 14 ? '73% 51%' : '73% 21%') : (p < 14 ? '22% 70%' : '49% 26%'),
       counter: String(Math.round(p) + 1).padStart(2, '\u2007') + ' / ' + (this._max + 1),
-      track: (p >= 1.6 && p < 2.6) || (p >= 10.6 && p < 11.6) ? 'rgba(251, 243, 238, 0.3)' : 'rgba(74, 42, 53, 0.22)',
+      track: (p >= 1.6 && p < 2.6) ? 'rgba(251, 243, 238, 0.3)' : 'rgba(74, 42, 53, 0.22)',
       onKey: this._onKey,
       sh: sh,
       tx: tx,
       dots: dots,
       chapter: chapter,
       prog: (cl(p / this._max) * 100).toFixed(2),
-      ink: (p >= 1.6 && p < 2.6) || (p >= 10.6 && p < 11.6) ? '#FBF3EE' : (choc ? '#3A2219' : '#4A2A35'),
+      ink: (p >= 1.6 && p < 2.6) ? '#FBF3EE' : (choc ? '#3A2219' : '#4A2A35'),
       // Подложка шапки под цвет текста: логотип, счётчик и «Заказать» читаются на пёстрых кадрах.
-      halo: (p >= 1.6 && p < 2.6) || (p >= 10.6 && p < 11.6) ? 'rgba(40, 18, 24, 0.55)' : 'rgba(251, 243, 238, 0.85)',
-      pill: (p >= 1.6 && p < 2.6) || (p >= 10.6 && p < 11.6) ? 'rgba(40, 18, 24, 0.35)' : 'rgba(251, 243, 238, 0.7)'
+      halo: (p >= 1.6 && p < 2.6) ? 'rgba(40, 18, 24, 0.55)' : 'rgba(251, 243, 238, 0.85)',
+      pill: (p >= 1.6 && p < 2.6) ? 'rgba(40, 18, 24, 0.35)' : 'rgba(251, 243, 238, 0.7)'
     };
   }
 }
@@ -995,7 +983,7 @@ class Component extends DCLogic {
       }
     };
     firstFrame.withVideos(root.querySelector('.hero-img'), [...root.querySelectorAll('video')],
-      pump, matchMedia('(max-width: 760px)').matches);
+      pump, { mobile: matchMedia('(max-width: 760px)').matches });
     window.addEventListener('concept:final', pump);
   })();
   document.querySelectorAll('[data-dot]').forEach(btn => btn.addEventListener('click', () => { const i = +btn.getAttribute('data-dot'); vals.dots[i] && comp._go(i); }));
